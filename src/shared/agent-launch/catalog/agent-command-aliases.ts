@@ -40,6 +40,10 @@ function isReservedAliasId(id: string): boolean {
   return id === 'blank' || isTuiAgent(id)
 }
 
+function isStringRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function slugifyPart(value: string): string {
   return value
     .toLowerCase()
@@ -148,12 +152,17 @@ export function normalizeAgentCommandAliases(
     if (normalized.length >= MAX_AGENT_COMMAND_ALIASES) {
       break
     }
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+    if (!isStringRecord(entry) || typeof entry.id !== 'string' || !entry.id.trim()) {
       continue
     }
-    const draft = entry as AgentCommandAliasDraft
-    if (typeof draft.id !== 'string' || !draft.id.trim()) {
+    if (!isTuiAgent(entry.baseAgent)) {
       continue
+    }
+    const draft: AgentCommandAliasDraft = {
+      id: entry.id,
+      label: typeof entry.label === 'string' ? entry.label : '',
+      baseAgent: entry.baseAgent,
+      command: typeof entry.command === 'string' ? entry.command : ''
     }
     const result = validateAgentCommandAlias(draft, normalized, platform)
     if (result.ok) {

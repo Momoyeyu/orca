@@ -41,6 +41,33 @@ export type AgentAliasDialogProps = {
   onSave: (alias: AgentCommandAlias, apply: boolean) => void | Promise<void>
 }
 
+async function submitAgentAliasForm({
+  setSaving,
+  onSave,
+  onOpenChange,
+  nextAlias,
+  apply,
+  saveFailedMessage
+}: {
+  setSaving: (saving: boolean) => void
+  onSave: (alias: AgentCommandAlias, apply: boolean) => void | Promise<void>
+  onOpenChange: (open: boolean) => void
+  nextAlias: AgentCommandAlias
+  apply: boolean
+  saveFailedMessage: string
+}): Promise<string | null> {
+  setSaving(true)
+  try {
+    await onSave(nextAlias, apply)
+    onOpenChange(false)
+    return null
+  } catch (error) {
+    return error instanceof Error && error.message ? error.message : saveFailedMessage
+  } finally {
+    setSaving(false)
+  }
+}
+
 export function AgentAliasDialog({
   open,
   onOpenChange,
@@ -53,12 +80,16 @@ export function AgentAliasDialog({
 }: AgentAliasDialogProps): React.JSX.Element {
   const t = useTranslate()
   const [saving, setSaving] = useState(false)
+  const saveFailedMessage = t(
+    'settings.agents.aliases.saveFailed',
+    'Couldn’t save the alias. Try again.'
+  )
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent
         size="form"
         busy={saving}
-        overlayClassName={elevated ? 'z-[120] bg-black/35' : undefined}
+        overlayClassName={elevated ? 'z-[120]' : undefined}
         className={elevated ? 'z-[130]' : undefined}
       >
         {open ? (
@@ -69,20 +100,16 @@ export function AgentAliasDialog({
             cmdOverrides={cmdOverrides}
             elevated={elevated}
             saving={saving}
-            onSubmit={async (nextAlias, apply) => {
-              setSaving(true)
-              try {
-                await onSave(nextAlias, apply)
-                onOpenChange(false)
-                return null
-              } catch (error) {
-                return error instanceof Error && error.message
-                  ? error.message
-                  : t('settings.agents.aliases.saveFailed', 'Couldn’t save the alias. Try again.')
-              } finally {
-                setSaving(false)
-              }
-            }}
+            onSubmit={(nextAlias, apply) =>
+              submitAgentAliasForm({
+                setSaving,
+                onSave,
+                onOpenChange,
+                nextAlias,
+                apply,
+                saveFailedMessage
+              })
+            }
           />
         ) : null}
       </DialogContent>

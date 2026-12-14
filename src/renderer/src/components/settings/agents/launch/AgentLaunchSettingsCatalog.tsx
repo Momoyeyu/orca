@@ -23,7 +23,7 @@ import {
 import {
   buildAgentPermissionChoiceRow,
   saveUserArgsWithLiftToast
-} from './agent-catalog-permission-helpers'
+} from './agent-catalog-row-permissions'
 import { AllAgentsPermissionSetting } from '../permissions/AllAgentsPermissionSetting'
 import type { AgentPermissionChoiceRow } from '../../../agent/launch-settings/agent-permission-choice-row'
 import type { AgentPermissionsSettingProps } from '@/components/settings/agents/permissions/AgentPermissionsSetting'

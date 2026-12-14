@@ -80,7 +80,6 @@ export function AgentAliasesSection({
       type="button"
       variant="outline"
       size="xs"
-      className="gap-1.5"
       onClick={() => setDialog({ open: true, alias: null })}
     >
       <Plus className="size-3.5" />
@@ -167,10 +166,9 @@ export function AgentAliasesSection({
                       <TooltipTrigger asChild>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="ghost-muted"
                           size="icon-sm"
                           aria-label={editLabel}
-                          className="size-7 text-muted-foreground hover:text-foreground"
                           onClick={() => setDialog({ open: true, alias })}
                         >
                           <Pencil className="size-3.5" />
@@ -184,10 +182,9 @@ export function AgentAliasesSection({
                       <TooltipTrigger asChild>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="ghost-muted-destructive"
                           size="icon-sm"
                           aria-label={deleteLabel}
-                          className="size-7 text-muted-foreground hover:text-destructive"
                           onClick={() => void deleteAlias(alias)}
                         >
                           <Trash2 className="size-3.5" />

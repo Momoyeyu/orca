@@ -88,7 +88,9 @@ describe('validateAgentCommandAlias', () => {
     ).toBe(false)
     expect(
       validateAgentCommandAlias(
-        { label: 'Bad agent', baseAgent: 'not-an-agent' as never, command: 'my-wrapper claude' },
+        JSON.parse(
+          '{"label":"Bad agent","baseAgent":"not-an-agent","command":"my-wrapper claude"}'
+        ),
         []
       ).ok
     ).toBe(false)
