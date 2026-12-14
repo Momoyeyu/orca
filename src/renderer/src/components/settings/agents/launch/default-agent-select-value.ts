@@ -1,5 +1,6 @@
 import type { AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
+import type { AgentCommandAlias } from '../../../../../../shared/agent-launch/catalog/agent-command-aliases'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
   isTuiAgentEnabled,
@@ -9,6 +10,35 @@ import type { GlobalSettings } from '../../../../../../shared/settings/global-se
 
 export const DEFAULT_AGENT_AUTO_VALUE = 'auto'
 export const DEFAULT_AGENT_BLANK_VALUE = 'blank'
+
+const DEFAULT_AGENT_ALIAS_PREFIX = 'alias:'
+
+export function defaultAgentAliasSelectValue(aliasId: string): string {
+  return `${DEFAULT_AGENT_ALIAS_PREFIX}${aliasId}`
+}
+
+export function parseDefaultAgentAliasSelectValue(value: string): string | null {
+  if (!value.startsWith(DEFAULT_AGENT_ALIAS_PREFIX)) {
+    return null
+  }
+  return value.slice(DEFAULT_AGENT_ALIAS_PREFIX.length) || null
+}
+
+export function resolveDefaultAgentAliasOptions({
+  aliases,
+  disabledTuiAgents,
+  activeAlias
+}: {
+  aliases: readonly AgentCommandAlias[]
+  disabledTuiAgents?: readonly TuiAgent[] | null
+  activeAlias?: AgentCommandAlias
+}): AgentCommandAlias[] {
+  const enabled = aliases.filter((alias) => isTuiAgentEnabled(alias.baseAgent, disabledTuiAgents))
+  if (activeAlias && !enabled.some((alias) => alias.id === activeAlias.id)) {
+    return [...enabled, activeAlias]
+  }
+  return enabled
+}
 
 export type DefaultAgentSelectValue =
   | typeof DEFAULT_AGENT_AUTO_VALUE

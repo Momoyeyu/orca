@@ -40,7 +40,7 @@ import { ANTIGRAVITY_TRANSCRIPT_IMPORT } from './antigravity-transcript-import'
 import { reconcileAntigravityTranscriptHistory } from './antigravity-transcript-reconcile'
 import { ANTIGRAVITY_ACCOUNT_TYPE_UNSUPPORTED } from '../../shared/agent-accounts/antigravity/antigravity-launch-messages'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import { ACP_CHAT_COMMAND_IGNORING_TERMINAL } from '../../shared/agent-launch/catalog/acp-chat-command-display'
+import { ACP_CHAT_LAUNCH_COMMANDS } from '../../shared/agent-launch/catalog/acp-chat-command-display'
 import { deliverAntigravityInstructions } from '../acp/launch/acp-instructions'
 import { antigravityOrcaHostSessionMeta } from './antigravity-orca-host-prompt'
 import { scrubAgyOrcaHomeEnvironment } from './antigravity-agy-orca-home-environment'
@@ -111,10 +111,9 @@ function scrubAgyHostEnvironment(
 // method via ACP `authenticate`, which agy persists, so a Google chat clears it before launch.
 const ANTIGRAVITY_AGY_LAUNCH_SPEC = {
   agent: 'antigravity',
-  command: ACP_CHAT_COMMAND_IGNORING_TERMINAL.antigravity.command,
-  ignoreAgentCommandSetting: true,
+  command: ACP_CHAT_LAUNCH_COMMANDS.antigravity.command,
   args: ({ fullAccess, additionalDirs = [] }) => [
-    ...ACP_CHAT_COMMAND_IGNORING_TERMINAL.antigravity.args,
+    ...ACP_CHAT_LAUNCH_COMMANDS.antigravity.args,
     ...(fullAccess ? [AGY_SKIP_PERMISSIONS_FLAG] : []),
     ...additionalDirs.flatMap((dir) => ['--add-dir', dir])
   ],

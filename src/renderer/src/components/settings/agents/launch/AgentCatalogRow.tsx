@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { ExternalLink, MoreHorizontal } from 'lucide-react'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
+import type { AgentCommandAlias } from '../../../../../../shared/agent-launch/catalog/agent-command-aliases'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -24,8 +25,8 @@ import {
   AgentRowPermissionControl,
   type AgentRowPermission
 } from '../permissions/AgentRowPermissions'
+import { AgentCommandOverrideInput } from '../../../agent/launch-settings/AgentCommandOverrideInput'
 import {
-  AgentCommandOverrideInput,
   AgentDefaultArgsInput,
   AgentDefaultEnvInput
 } from '../../../agent/launch-settings/AgentLaunchDefaultsEditor'
@@ -51,6 +52,10 @@ export type AgentCatalogRowProps = {
   isDetected: boolean
   isEnabled: boolean
   cmdOverride: string | undefined
+  /** Label of the saved alias whose command is active for this agent. */
+  activeAliasLabel?: string
+  aliases?: readonly AgentCommandAlias[]
+  onApplyAlias?: (alias: AgentCommandAlias) => void | Promise<void>
   argsOverride: string
   envOverride: Record<string, string>
   onSetEnabled: (enabled: boolean) => void
@@ -92,6 +97,9 @@ export function AgentCatalogRow({
   isDetected,
   isEnabled,
   cmdOverride,
+  activeAliasLabel,
+  aliases,
+  onApplyAlias,
   argsOverride,
   envOverride,
   onSetEnabled,
@@ -174,6 +182,11 @@ export function AgentCatalogRow({
             >
               {label}
             </button>
+            {activeAliasLabel && !chatCommand && (
+              <SettingsBadge tone="muted" className="-my-1 max-w-full">
+                <span className="truncate">{activeAliasLabel}</span>
+              </SettingsBadge>
+            )}
             {permissionChoice?.source === 'agent' && (
               <button
                 type="button"
@@ -307,6 +320,8 @@ export function AgentCatalogRow({
                 defaultCmd={defaultCmd}
                 cmdOverride={cmdOverride}
                 onSaveOverride={onSaveOverride}
+                aliases={aliases}
+                onApplyAlias={onApplyAlias}
                 note={chatCommandNote}
               />
               <p className="mt-2 text-2xs text-muted-foreground">
@@ -326,6 +341,8 @@ export function AgentCatalogRow({
                 cmdOverride={cmdOverride}
                 onSaveOverride={onSaveOverride}
                 disabled={chatCommand !== undefined}
+                aliases={aliases}
+                onApplyAlias={onApplyAlias}
                 note={chatCommandNote}
               />
               <div className="mt-2">

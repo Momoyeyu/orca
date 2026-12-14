@@ -4,6 +4,7 @@ import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
 import { normalizeNativeChatAppearanceSettings } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { normalizeDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
+import { normalizeAgentCommandAliases } from '../../../shared/agent-launch/catalog/agent-command-aliases'
 import {
   normalizeAgentDefaultSurface,
   normalizeNativeChatProviderChoices
@@ -126,6 +127,9 @@ export function updateSettings(
   }
   if ('disabledTuiAgents' in updates) {
     sanitizedUpdates.disabledTuiAgents = normalizeDisabledTuiAgents(updates.disabledTuiAgents)
+  }
+  if ('agentAliases' in updates) {
+    sanitizedUpdates.agentAliases = normalizeAgentCommandAliases(updates.agentAliases)
   }
   if ('agentDefaultSurface' in updates) {
     sanitizedUpdates.agentDefaultSurface = normalizeAgentDefaultSurface(updates.agentDefaultSurface)

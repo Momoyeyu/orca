@@ -5,7 +5,7 @@ import { KIRO_ACP_DIALECT } from '../acp/acp-dialects/kiro-dialect'
 import { KIRO_MODEL_LISTING_ARGS, parseKiroModelListing } from './kiro-model-listing'
 import { deliverKiroInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import { ACP_CHAT_COMMAND_IGNORING_TERMINAL } from '../../shared/agent-launch/catalog/acp-chat-command-display'
+import { ACP_CHAT_LAUNCH_COMMANDS } from '../../shared/agent-launch/catalog/acp-chat-command-display'
 import {
   resumeInvocationFromOptions,
   type StructuredAgentSessionHistory
@@ -24,12 +24,10 @@ const KIRO_SESSION_HISTORY: StructuredAgentSessionHistory = {
 
 export const KIRO_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'kiro',
-  command: ACP_CHAT_COMMAND_IGNORING_TERMINAL.kiro.command,
-  // The terminal agent's Command setting runs `kiro-cli chat --tui`, which serves no ACP.
-  ignoreAgentCommandSetting: true,
+  command: ACP_CHAT_LAUNCH_COMMANDS.kiro.command,
   // The v2 engine speaks another protocol, and v3 rejects the v2 trust flags, so Full access
   // approves each permission request. `--auth-method cli` keeps tokens in `kiro-cli login`'s store.
-  args: () => [...ACP_CHAT_COMMAND_IGNORING_TERMINAL.kiro.args],
+  args: () => [...ACP_CHAT_LAUNCH_COMMANDS.kiro.args],
   env: {},
   dialect: KIRO_ACP_DIALECT,
   loginCommand: agentSessionSetupFor('kiro')?.loginCommand ?? [],

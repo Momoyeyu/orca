@@ -30,6 +30,7 @@ import {
 } from '../../applying-settings/terminal-settings-migrations'
 import { readLegacySidekickFlag } from '../../applying-settings/onboarding-normalization'
 import { normalizeDefaultTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { normalizeAgentCommandAliases } from '../../../../shared/agent-launch/catalog/agent-command-aliases'
 import { normalizeDefaultWorktreeHostId } from '../../../../shared/execution-host/default-worktree-host'
 import { normalizeMachineName } from '../../../../shared/remote-runtime/host-metadata/machine-name'
 import { normalizeWorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
@@ -226,6 +227,7 @@ export function normalizeLoadedGlobalSettings(
       parsed.settings?.terminalShortcutPolicy
     ),
     disabledTuiAgents: migratedDisabledTuiAgents,
+    agentAliases: normalizeAgentCommandAliases(parsed.settings?.agentAliases),
     ...migratedAgentYoloDefaults,
     ...migratedAgentPermission,
     claudeAgentTeamsDefaultDisabledMigrated: true,

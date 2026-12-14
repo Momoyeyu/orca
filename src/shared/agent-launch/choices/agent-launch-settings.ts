@@ -2,6 +2,12 @@ import { resolveLocalWindowsAgentStartupShell } from '../../shell/launch/windows
 import { resolveStartupShell } from '../startup/tui-agent-startup-shell'
 import { agentPermissionHostPlatform } from '../permissions/agent-permission-env'
 import { isTuiAgent } from '../catalog/tui-agent-config'
+import {
+  normalizeAgentCommandAliases,
+  type AgentCommandAlias,
+  type AgentCommandAliasDraft
+} from '../catalog/agent-command-aliases'
+import { agentCommandMutationUpdates } from './agent-command-alias-updates'
 import { agentLaunchChoiceUpdates } from './agent-launch-choice-updates'
 import { projectAgentLaunchProfile } from './agent-launch-profile'
 import type { AgentLaunchChoices, AgentChoicePatch } from './agent-launch-choices'
@@ -48,6 +54,7 @@ export type AgentLaunchSettingsSource = Partial<
     | 'newWorkspaceSetupOnly'
     | 'disabledTuiAgents'
     | 'agentCmdOverrides'
+    | 'agentAliases'
     | 'agentLaunchChoices'
     | 'agentDefaultArgs'
     | 'agentDefaultEnv'
@@ -63,6 +70,7 @@ export type AgentLaunchSettings = {
   newWorkspaceSetupOnly?: boolean
   disabledTuiAgents: TuiAgent[]
   agentCmdOverrides: NonNullable<GlobalSettings['agentCmdOverrides']>
+  agentAliases: AgentCommandAlias[]
   agentDefaultArgs: NonNullable<GlobalSettings['agentDefaultArgs']>
   environmentNames: Partial<Record<TuiAgent, string[]>>
   permissionMode: Exclude<AgentPermissionMode, 'auto'>
@@ -100,6 +108,9 @@ export type AgentLaunchSettingsMutation =
   /** Hosts with the seed capability: applies only while no permission was ever chosen there. */
   | ({ type: 'seed-permission' } & AgentPermissionSeed)
   | { type: 'command'; agent: TuiAgent; value: string }
+  | { type: 'alias-save'; alias: AgentCommandAliasDraft; apply?: boolean }
+  | { type: 'alias-delete'; id: string }
+  | { type: 'alias-unapply'; agent: TuiAgent }
   /** The whole terminal text, flag included, as older clients see it. */
   | { type: 'arguments'; agent: TuiAgent; value: string }
   /** Only the user's own text; a permission flag Orca recognizes in it becomes the choice. */
@@ -128,6 +139,7 @@ export function projectAgentLaunchSettings(
     newWorkspaceSetupOnly: false,
     disabledTuiAgents: normalizeDisabledTuiAgents(settings.disabledTuiAgents),
     agentCmdOverrides: { ...settings.agentCmdOverrides },
+    agentAliases: normalizeAgentCommandAliases(settings.agentAliases, hostPlatform),
     agentDefaultArgs: normalizeTuiAgentArgsRecord(composed.agentDefaultArgs),
     environmentNames: Object.fromEntries(
       Object.entries(composed.agentDefaultEnv).map(([agent, env]) => [
@@ -236,15 +248,11 @@ export function agentLaunchSettingsMutationUpdates(
     }
     case 'seed-permission':
       return seedPermissionUpdates(settings, mutation)
-    case 'command': {
-      const commands = { ...settings.agentCmdOverrides }
-      if (mutation.value.trim()) {
-        commands[mutation.agent] = mutation.value.trim()
-      } else {
-        delete commands[mutation.agent]
-      }
-      return { agentCmdOverrides: commands }
-    }
+    case 'command':
+    case 'alias-save':
+    case 'alias-delete':
+    case 'alias-unapply':
+      return agentCommandMutationUpdates(settings, mutation, platform)
     case 'launch-choices':
       return agentLaunchChoiceUpdates(settings, mutation.agent, mutation)
     case 'arguments':

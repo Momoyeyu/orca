@@ -6,7 +6,7 @@ import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { isValidEnvironmentVariableName } from '../../shared/shell/launch/environment-overlay'
 import { deliverDshInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import { ACP_CHAT_COMMAND_IGNORING_TERMINAL } from '../../shared/agent-launch/catalog/acp-chat-command-display'
+import { ACP_CHAT_LAUNCH_COMMANDS } from '../../shared/agent-launch/catalog/acp-chat-command-display'
 import {
   resumeInvocationFromOptions,
   type StructuredAgentSessionHistory
@@ -103,10 +103,10 @@ export function scrubDshAcpEnvironment(
 
 export const DSH_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'dsh',
-  command: ACP_CHAT_COMMAND_IGNORING_TERMINAL.dsh.command,
+  command: ACP_CHAT_LAUNCH_COMMANDS.dsh.command,
   // The terminal agent's Command setting runs `dsh-tui`, not the official `dsh` ACP server.
   ignoreAgentCommandSetting: true,
-  args: () => [...ACP_CHAT_COMMAND_IGNORING_TERMINAL.dsh.args],
+  args: () => [...ACP_CHAT_LAUNCH_COMMANDS.dsh.args],
   env: {},
   scrubEnvironment: (env, inherited) => scrubDshAcpEnvironment(env, inherited),
   dialect: DSH_ACP_DIALECT,

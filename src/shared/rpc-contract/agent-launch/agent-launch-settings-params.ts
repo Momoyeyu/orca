@@ -2,6 +2,12 @@ import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
 import { AGENT_PERMISSION_CHOICES } from '../../agent-launch/permissions/tui-agent-permission-choice'
+import {
+  hasAgentCommandAliasControlChars,
+  MAX_AGENT_COMMAND_ALIAS_COMMAND_LENGTH,
+  MAX_AGENT_COMMAND_ALIAS_ID_LENGTH,
+  MAX_AGENT_COMMAND_ALIAS_LABEL_LENGTH
+} from '../../agent-launch/catalog/agent-command-aliases'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
 const Agent = lazyZodSchema(() =>
@@ -44,6 +50,27 @@ const Name = lazyZodSchema(() =>
     .min(1)
     .max(256)
     .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, 'Invalid variable name')
+)
+const AliasId = lazyZodSchema(() => z.string().trim().min(1).max(MAX_AGENT_COMMAND_ALIAS_ID_LENGTH))
+const AliasDraft = lazyZodSchema(() =>
+  z
+    .object({
+      id: z.string().trim().max(MAX_AGENT_COMMAND_ALIAS_ID_LENGTH).optional(),
+      label: z
+        .string()
+        .trim()
+        .min(1)
+        .max(MAX_AGENT_COMMAND_ALIAS_LABEL_LENGTH)
+        .refine((value) => !hasAgentCommandAliasControlChars(value), 'Invalid alias name'),
+      baseAgent: Agent,
+      command: z
+        .string()
+        .trim()
+        .min(1)
+        .max(MAX_AGENT_COMMAND_ALIAS_COMMAND_LENGTH)
+        .refine((value) => !value.includes('\0'), 'Invalid command')
+    })
+    .strict()
 )
 
 export const AgentLaunchSettingsMutation = lazyZodSchema(() =>
@@ -94,6 +121,15 @@ export const AgentLaunchSettingsMutation = lazyZodSchema(() =>
       .strict()
       .refine((value) => value.patch !== undefined || value.userArgs !== undefined),
     z.object({ type: z.literal('command'), agent: Agent, value: Value }).strict(),
+    z
+      .object({
+        type: z.literal('alias-save'),
+        alias: AliasDraft,
+        apply: z.boolean().optional()
+      })
+      .strict(),
+    z.object({ type: z.literal('alias-delete'), id: AliasId }).strict(),
+    z.object({ type: z.literal('alias-unapply'), agent: Agent }).strict(),
     z.object({ type: z.literal('arguments'), agent: Agent, value: Value }).strict(),
     z.object({ type: z.literal('user-arguments'), agent: Agent, value: Value }).strict(),
     z

@@ -6,11 +6,9 @@ import { SharingUnavailableOnHostError } from '../../../../shared/remote-runtime
 import { isTeamFeatureBlocked } from '../../../orca-profiles/cloud-auth/active-team-capabilities'
 import { applyPRBotAuthorOverride } from '../../../../shared/source-control/review-comments/pr-bot-author-overrides'
 import { TASK_PROVIDERS } from '../../../../shared/work-items/task-providers'
-import {
-  applyTerminalQuickCommandMutation,
-  type TerminalQuickCommandMutation
-} from '../../../../shared/terminal/quick-commands/terminal-quick-commands'
+import type { TerminalQuickCommandMutation } from '../../../../shared/terminal/quick-commands/terminal-quick-commands'
 import { haveSameDisabledTuiAgents } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { normalizeAgentCommandAliases } from '../../../../shared/agent-launch/catalog/agent-command-aliases'
 import { normalizeSourceControlGroupOrder } from '../../../../shared/source-control/listing/source-control-group-order'
 import { applyNativeChatSessionOptionSettingsMutation } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
 import type { NativeChatSessionOptionSettingsMutation } from '../../../../shared/native-chat/input/native-chat-session-options'
@@ -49,6 +47,10 @@ import { normalizeNewTabMenuLayout } from '../../../../shared/new-tab-menu/new-t
 import { hostNativeChatDefaults } from '../../../../shared/native-chat/settings/native-chat-providers'
 import { projectSourceControlLaunchRecipes } from './runtime-client-source-control-ai-projection'
 import { settingsUpdateHookReconcile } from './runtime-client-settings-hook-reconcile'
+import {
+  mutateTerminalQuickCommands,
+  readTerminalQuickCommands
+} from './runtime-client-terminal-quick-commands'
 import { projectHostOwnedSettings } from '../../../../shared/settings/host-owned-settings'
 import { trackAutomaticAccountSwitchingSettingUpdate } from '../../../telemetry/automatic-account-switch-limit-telemetry'
 
@@ -92,6 +94,7 @@ export class RuntimeClientSettingsController {
       newWorkspaceSetupOnly: false,
       disabledTuiAgents: settings.disabledTuiAgents ?? [],
       agentCmdOverrides: settings.agentCmdOverrides ?? {},
+      agentAliases: normalizeAgentCommandAliases(settings.agentAliases),
       agentDefaultArgs: launchProfile.agentDefaultArgs,
       agentDefaultEnv: launchProfile.agentDefaultEnv,
       agentStatusHooksEnabled: settings.agentStatusHooksEnabled !== false,
@@ -208,10 +211,7 @@ export class RuntimeClientSettingsController {
   }
 
   getTerminalQuickCommands(): TerminalQuickCommand[] {
-    if (!this.store?.getSettings) {
-      throw new Error('runtime_unavailable')
-    }
-    return this.store.getSettings().terminalQuickCommands ?? []
+    return readTerminalQuickCommands(this.store)
   }
 
   getAgentLaunch(): AgentLaunchSettings {
@@ -268,13 +268,7 @@ export class RuntimeClientSettingsController {
   }
 
   updateTerminalQuickCommands(mutation: TerminalQuickCommandMutation): TerminalQuickCommand[] {
-    if (!this.store?.getSettings || !this.store.updateSettings) {
-      throw new Error('runtime_unavailable')
-    }
-    const current = this.getTerminalQuickCommands()
-    const next = applyTerminalQuickCommandMutation(current, mutation)
-    this.store.updateSettings({ terminalQuickCommands: next }, { notifyListeners: true })
-    return this.getTerminalQuickCommands()
+    return mutateTerminalQuickCommands(this.store, mutation)
   }
 
   updatePRBotAuthorOverride(args: { author: string; isBot: boolean }): RuntimeClientSettings {

@@ -3,10 +3,6 @@ import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/
 import { AgentCliUpdateButton } from '@/components/agent-cli-update/AgentCliUpdateButton'
 
 import { AgentLaunchChoiceEditor } from '@/components/agent/launch-settings/AgentLaunchChoiceEditor'
-import {
-  agentChatPermissionModes,
-  savedChatPermissionMode
-} from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import { useChatProgramFacts } from '@/lib/agent-session/launch/inventory/host-chat-program-acquisition'
 import { useEffect, useMemo } from 'react'
 import { useAppStore } from '@/store/index'
@@ -19,16 +15,15 @@ import type { GlobalSettings } from '../../../../../../shared/settings/global-se
 import { AUTO_TUI_AGENT_ARGS } from '../../../../../../shared/agent-launch/permissions/tui-agent-permissions'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import {
-  agentPermissionArgs,
-  agentPermissionHasTerminalChoice,
   agentPermissionChoices,
   PERMISSION_CHOICE_AGENTS,
   resolveAgentPermission,
   type AgentPermissionSettings
 } from '../../../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
-import { agentArgsSetPermission } from '../../../../../../shared/agent-launch/permissions/agent-permission-args'
-import { liftAgentPermissionArgs } from '../../../../../../shared/agent-launch/permissions/tui-agent-permission-lift'
-import { toastLiftedAgentPermission } from './agent-permission-lift-toast'
+import {
+  buildAgentPermissionChoiceRow,
+  saveUserArgsWithLiftToast
+} from './agent-catalog-permission-helpers'
 import { AllAgentsPermissionSetting } from '../permissions/AllAgentsPermissionSetting'
 import type { AgentPermissionChoiceRow } from '../../../agent/launch-settings/agent-permission-choice-row'
 import type { AgentPermissionsSettingProps } from '@/components/settings/agents/permissions/AgentPermissionsSetting'
@@ -56,6 +51,13 @@ import {
 } from '@/lib/agent-session/launch/inventory/useDetectedAgents'
 import { AgentLaunchDefaultsGroup } from '@/components/settings/agents/launch/AgentLaunchDefaultsGroup'
 import { DefaultAgentSetting } from '@/components/settings/agents/launch/DefaultAgentSetting'
+import { AgentAliasesSection } from '@/components/settings/agents/launch/AgentAliasesSection'
+import { applyAgentCommandAlias } from '@/components/settings/agents/launch/agent-alias-notifications'
+import {
+  activeAgentCommandAlias,
+  agentCommandAliasesFor,
+  type AgentCommandAlias
+} from '../../../../../../shared/agent-launch/catalog/agent-command-aliases'
 import { AgentDetectionCatalog } from '@/components/settings/agents/launch/AgentDetectionCatalog'
 import type { AgentCatalogRowProps } from '@/components/settings/agents/launch/AgentCatalogRow'
 import { HostAgentEnvironmentEditor } from '@/components/settings/agents/launch/HostAgentEnvironmentEditor'
@@ -169,48 +171,44 @@ export function AgentLaunchSettingsCatalog({
         : mutation
     void mutate(scopedMutation).catch(() => {})
   }
+  const aliases = settings.agentAliases ?? []
+  const refreshAfterCommandChange = (): void => {
+    // Local inventories reset on the settings change; a remote host's inventory needs a refresh.
+    if (!local) {
+      void refresh()
+    }
+  }
+  const applyAlias = async (alias: AgentCommandAlias): Promise<void> => {
+    await applyAgentCommandAlias({
+      alias,
+      aliases,
+      cmdOverrides: settings.agentCmdOverrides,
+      mutate,
+      onCommandChanged: refreshAfterCommandChange,
+      t
+    })
+  }
   const typed = settings.agentPermission
   const permissionSettings: AgentPermissionSettings | null = typed
     ? { agentPermissionDefault: typed.default, agentPermissionOverrides: typed.overrides }
     : null
-  const choiceRow = (agent: TuiAgent): AgentPermissionChoiceRow | undefined => {
-    const choices = agentPermissionChoices(agent)
-    if (!permissionSettings || choices.length < 2) {
-      return undefined
-    }
-    const resolved = resolveAgentPermission(agent, permissionSettings)
-    const chatSupport = agentChatPermissionModes(agent)
-    return {
-      choices,
+  const choiceRow = (agent: TuiAgent): AgentPermissionChoiceRow | undefined =>
+    buildAgentPermissionChoiceRow({
+      agent,
+      permissionSettings,
+      userArgs: typed?.userArgs,
       chatOwnSupported,
-      ...resolved,
-      terminalChoice: agentPermissionHasTerminalChoice(agent, resolved.choice)
-        ? resolved.choice
-        : 'own',
-      chatChoice:
-        chatSupport && resolved.choice !== 'own'
-          ? savedChatPermissionMode(chatSupport, resolved.choice)
-          : null,
-      defaultChoice: resolveAgentPermission(agent, {
-        agentPermissionDefault: permissionSettings.agentPermissionDefault
-      }).choice,
-      onSelect: (choice) => save({ type: 'permission', agent, choice }),
-      flag: agentPermissionArgs(agent, resolved.choice),
-      argsSetPermission: agentArgsSetPermission(agent, typed?.userArgs[agent])
-    }
-  }
+      onSelect: (choice) => save({ type: 'permission', agent, choice })
+    })
   const saveUserArgs = async (agent: TuiAgent, label: string, value: string): Promise<void> => {
-    const lifted = liftAgentPermissionArgs(agent, value)
-    await mutate({ type: 'user-arguments', agent, value })
-    if (lifted.choice) {
-      toastLiftedAgentPermission({
-        agent,
-        label,
-        choice: lifted.choice,
-        chatPermissionsSupported: nativeChatPermissionsSupported,
-        t
-      })
-    }
+    await saveUserArgsWithLiftToast({
+      agent,
+      label,
+      value,
+      mutate,
+      chatPermissionsSupported: nativeChatPermissionsSupported,
+      t
+    })
   }
   const permissions = buildAgentRowPermissions({
     agents: catalog.map((agent) => agent.id),
@@ -235,6 +233,9 @@ export function AgentLaunchSettingsCatalog({
     isDetected,
     isEnabled: isTuiAgentEnabled(agent.id, settings.disabledTuiAgents),
     cmdOverride: settings.agentCmdOverrides[agent.id],
+    activeAliasLabel: activeAgentCommandAlias(aliases, agent.id, settings.agentCmdOverrides)?.label,
+    aliases: agentCommandAliasesFor(aliases, agent.id),
+    onApplyAlias: applyAlias,
     argsOverride:
       choicesSupported && settings.agentChoices
         ? (settings.agentChoices.userArgs[agent.id] ?? '')
@@ -339,7 +340,15 @@ export function AgentLaunchSettingsCatalog({
             agents={installedAgents}
             disabledTuiAgents={settings.disabledTuiAgents}
             catalog={catalog}
+            aliases={aliases}
+            cmdOverrides={settings.agentCmdOverrides}
             onChange={(agent) => save({ type: 'default', agent })}
+            onApplyAlias={(alias) => {
+              void applyAlias(alias)
+            }}
+            onUnapplyAlias={(agent) => {
+              void mutate({ type: 'alias-unapply', agent }).then(refreshAfterCommandChange)
+            }}
           />
         }
         permissions={
@@ -371,6 +380,11 @@ export function AgentLaunchSettingsCatalog({
             })
           )
         }
+      />
+      <AgentAliasesSection
+        settings={settings}
+        mutate={mutate}
+        onCommandChanged={refreshAfterCommandChange}
       />
       <AgentDetectionCatalog
         detectedAgents={installedAgents}

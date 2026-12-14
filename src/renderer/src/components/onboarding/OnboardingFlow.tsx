@@ -260,6 +260,8 @@ export default function OnboardingFlow({
                   onSelect={flow.setSelectedAgent}
                   detectedSet={flow.detectedSet}
                   isDetecting={flow.isDetectingAgents}
+                  onRefreshAgents={flow.refreshDetectedAgents}
+                  dialogElevated
                   yoloPermissions={flow.yoloPermissions}
                   onYoloPermissionsChange={flow.setYoloPermissions}
                 />

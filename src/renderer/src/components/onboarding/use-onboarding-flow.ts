@@ -304,6 +304,7 @@ export function useOnboardingFlow(
     setAgentSurface,
     chatAgents,
     chatDetected,
+    refreshDetectedAgents,
     selectedAgent,
     setSelectedAgent: setSelectedAgentInteractive,
     yoloPermissions,

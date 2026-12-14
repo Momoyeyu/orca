@@ -4,8 +4,11 @@ import { Trans } from 'react-i18next'
 import { getAgentCatalog, type AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { useAppStore } from '@/store/index'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import { activeAgentCommandAlias } from '../../../../shared/agent-launch/catalog/agent-command-aliases'
+import { AgentStepAliasControls } from './AgentStepAliasControls'
 import { nativeChatPreferenceFor } from '../../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -43,6 +46,9 @@ type AgentStepProps = {
   nativeChatProviders?: GlobalSettings['nativeChatProviders']
   yoloPermissions?: boolean
   onYoloPermissionsChange?: (enabled: boolean) => void
+  onRefreshAgents?: () => void | Promise<unknown>
+  /** Lifts the alias dialog above the full-screen onboarding overlay. */
+  dialogElevated?: boolean
 }
 
 const agentGridClass =
@@ -60,9 +66,14 @@ export function AgentStep({
   chatDetected = null,
   nativeChatProviders,
   yoloPermissions = true,
-  onYoloPermissionsChange
+  onYoloPermissionsChange,
+  onRefreshAgents,
+  dialogElevated = false
 }: AgentStepProps) {
   const t = useTranslate()
+  const settings = useAppStore((s) => s.settings)
+  const aliases = settings?.agentAliases ?? []
+  const cmdOverrides = settings?.agentCmdOverrides ?? {}
   const agentCatalog = getAgentCatalog()
   const gridFades = useScrollEdgeFades<HTMLElement>()
   const chatMode = agentSurface === 'chat'
@@ -130,17 +141,37 @@ export function AgentStep({
         defaultValue_one: 'Show {{count}} more agent →'
       })
   const useTerminal = (): void => onAgentSurfaceChange?.('terminal')
-  const renderTile = (agent: AgentCatalogEntry, fromCollapsedSection: boolean) => (
-    <AgentPickerButton
-      key={agent.id}
-      agent={agent}
-      selected={selectedAgent === agent.id}
-      detail={
-        agentSurface === 'terminal' ? chatAvailableDetail(opensAsChat(agent.id), t) : undefined
-      }
-      onClick={() => onSelect(agent.id, fromCollapsedSection)}
-    />
-  )
+  const renderTile = (agent: AgentCatalogEntry, fromCollapsedSection: boolean) => {
+    const activeAlias = activeAgentCommandAlias(aliases, agent.id, cmdOverrides)
+    const chatDetail =
+      agentSurface === 'terminal' ? chatAvailableDetail(opensAsChat(agent.id), t) : undefined
+    const detail = activeAlias ? (
+      <>
+        <span className="truncate" title={activeAlias.command}>
+          {activeAlias.label}
+        </span>
+        {chatDetail ? (
+          <>
+            <span aria-hidden className="shrink-0 text-muted-foreground/60">
+              ·
+            </span>
+            {chatDetail}
+          </>
+        ) : null}
+      </>
+    ) : (
+      chatDetail
+    )
+    return (
+      <AgentPickerButton
+        key={agent.id}
+        agent={agent}
+        selected={selectedAgent === agent.id}
+        detail={detail}
+        onClick={() => onSelect(agent.id, fromCollapsedSection)}
+      />
+    )
+  }
 
   return (
     <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
@@ -287,6 +318,14 @@ export function AgentStep({
           </>
         )}
       </section>
+      <AgentStepAliasControls
+        aliases={aliases}
+        cmdOverrides={cmdOverrides}
+        initialBaseAgent={selectedAgent ?? undefined}
+        elevated={dialogElevated}
+        onSelectAgent={(agent) => onSelect(agent, false)}
+        onRefreshAgents={onRefreshAgents}
+      />
       {agentSurface === 'chat' && <ChatModeTerminalTip />}
       {agentSurface === 'terminal' && !agentSurfaceSwitchable && (
         <TerminalModeChatTip onUseChat={() => onAgentSurfaceChange?.('chat')} />
